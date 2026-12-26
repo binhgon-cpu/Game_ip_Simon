@@ -1,0 +1,29 @@
+{
+   "ActiveEmotionalView":"Default View",
+   "Default View_ScaleFactor":"1.25",
+   "Default View_TopLeft":"-162,-54",
+   "ExpandedHierarchyInLayout":"",
+   "guistr":"# # String gsaved with Nlview 7.0r6  2020-01-29 bk=1.5227 VDI=41 GEI=36 GUI=JA:10.0 non-TLS
+#  -string -flagsOSRD
+preplace port port-id_aclk_0 -pg 1 -lvl 0 -x 0 -y 50 -defaultsOSRD
+preplace port port-id_aresetn_0 -pg 1 -lvl 0 -x 0 -y 110 -defaultsOSRD
+preplace port port-id_irq_o_0 -pg 1 -lvl 3 -x 510 -y 160 -defaultsOSRD
+preplace portBus btn_i_0 -pg 1 -lvl 0 -x 0 -y 20 -defaultsOSRD
+preplace portBus led_o_0 -pg 1 -lvl 3 -x 510 -y 100 -defaultsOSRD
+preplace portBus rgb_o_0 -pg 1 -lvl 3 -x 510 -y 130 -defaultsOSRD
+preplace inst game_ip_0 -pg 1 -lvl 2 -x 360 -y 130 -defaultsOSRD
+preplace inst axi_vip_0 -pg 1 -lvl 1 -x 120 -y 100 -defaultsOSRD
+preplace netloc aclk_0_1 1 0 2 20 30 220
+preplace netloc aresetn_0_1 1 0 2 20 170 230J
+preplace netloc btn_i_0_1 1 0 2 NJ 20 230J
+preplace netloc game_ip_0_irq_o 1 2 1 480J 150n
+preplace netloc game_ip_0_led_o 1 2 1 480J 100n
+preplace netloc game_ip_0_rgb_o 1 2 1 NJ 130
+preplace netloc axi_vip_0_M_AXI 1 1 1 N 100
+levelinfo -pg 1 0 120 360 510
+pagesize -pg 1 -db -bbox -sgen -120 0 650 220
+"
+}
+{
+   "da_axi4_cnt":"1"
+}

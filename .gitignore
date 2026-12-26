@@ -1,0 +1,49 @@
+# ==============================================================================
+# Vivado / Vitis Build Artifacts & Caches
+# ==============================================================================
+*.jou
+*.log
+*.str
+*.pb
+*.dmp
+*.wdb
+*.wcfg
+*.backup.*
+.Xil/
+.analytics
+
+# Vivado generated directories (applies to game_ip & TestIP)
+*.cache/
+*.gen/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+*.tmp/
+build_led_fix/
+
+# Vivado auto-generated BD IP instances (design_1.bd is kept)
+**/sources_1/bd/*/ip/
+**/utils_1/
+
+# Edit-IP temporary project inside ip_repo
+ip_repo/edit_game_ip_v1_0.xpr
+
+# Vitis / Eclipse heavy generated caches & compiled build outputs
+.metadata/
+RemoteSystemsTempFiles/
+design_1_wrapper/export/
+design_1_wrapper/microblaze_0/
+design_1_wrapper/zynq*/
+simon_game/Debug/
+simon_game/Release/
+simon_game/_ide/
+simon_game_system/Debug/
+simon_game_system/Release/
+simon_game_system/_ide/
+
+# Local helper duplicate folders (official copies live in ip_repo/ & simon_game/src/)
+rtl_ip_src/
+vitis_src/
+scripts/.Xil/
+scripts/vivado*
