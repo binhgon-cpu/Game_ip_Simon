@@ -1,7 +1,4 @@
--- =============================================================================
--- File   : game_ip_v1_0.vhd
--- De 72  : game_ip - Top-level Custom AXI4-Lite Peripheral IP cho Vivado
--- =============================================================================
+-- game_ip_v1_0.vhd: Top-level Custom AXI4-Lite IP
 
 library ieee;
 use ieee.std_logic_1164.all;
@@ -9,7 +6,6 @@ use ieee.numeric_std.all;
 
 entity game_ip_v1_0 is
     generic (
-        -- Tham so cau hinh loi game_core
         G_CLKS_PER_MS         : positive := 100_000;
         G_DEBOUNCE_MS         : positive := 15;
         G_MAX_SEQ_LEN         : positive := 16;
@@ -17,18 +13,15 @@ entity game_ip_v1_0 is
         G_DEFAULT_GAP_MS      : positive := 200;
         G_BTN_ACTIVE_LOW      : boolean  := false;
 
-        -- Tham so giao dien AXI4-Lite Slave S00_AXI
         C_S00_AXI_DATA_WIDTH  : integer  := 32;
         C_S00_AXI_ADDR_WIDTH  : integer  := 5
     );
     port (
-        -- Cong ngoai vi ket noi chan FPGA tren kit Arty A7-35T
         btn_i           : in  std_logic_vector(3 downto 0);
         led_o           : out std_logic_vector(3 downto 0);
         rgb_o           : out std_logic_vector(11 downto 0);
         irq_o           : out std_logic;
 
-        -- Cong giao dien AXI4-Lite Slave S00_AXI
         s00_axi_aclk    : in  std_logic;
         s00_axi_aresetn : in  std_logic;
         s00_axi_awaddr  : in  std_logic_vector(C_S00_AXI_ADDR_WIDTH - 1 downto 0);

@@ -1,7 +1,4 @@
-/******************************************************************************
- * File   : game_ip_drv.c
- * De 72  : Cai dat Driver (.c rieng) cho Custom IP game_ip_v1_0 (AXI4-Lite)
- ******************************************************************************/
+/* game_ip_drv.c: Cai dat Driver cho Custom IP game_ip_v1_0 */
 
 #include "game_ip_drv.h"
 
@@ -127,13 +124,7 @@ const char *GameIp_StateName(GameIp_FsmState State)
     }
 }
 
-/*
- * Kiem tra tu dong toan dien phan cung IP tren mạch that:
- *   1. Ghi va doc lai thanh ghi REG_CONFIG, REG_SEED.
- *   2. Chay thu 1 van 2 vong o toc do cao (Show=8ms, Gap=4ms), tu dong bat
- *      chuoi mau tu REG_STATUS va gui dap an dung qua REG_SW_INPUT -> Kiem tra WIN=1, SCORE=2.
- *   3. Chay thu 1 van va co tinh gui mau sai -> Kiem tra FAIL=1.
- */
+/* Tu kiem tra phan cung IP: doc/ghi thanh ghi, choi thang 2 vong, kiem tra FAIL */
 int GameIp_SelfTest(GameIp *InstancePtr)
 {
     GameIp_Config cfg_wr, cfg_rd;

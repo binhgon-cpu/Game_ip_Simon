@@ -1,16 +1,5 @@
--- =============================================================================
--- File   : game_ip_v1_0_S00_AXI.vhd
--- De 72  : game_ip - Giao tiep AXI4-Lite Slave boc loi RTL game_core
--- Ban do thanh ghi (6 thanh ghi 32-bit, C_S_AXI_ADDR_WIDTH = 5):
---   0x00 REG_CTRL     (W/R): [0]=START, [1]=SOFT_RST, [2]=SEED_LOAD, [3]=IRQ_CLR (tu xoa)
---   0x04 REG_CONFIG   (R/W): [5:0]=MAX_ROUND, [19:8]=SHOW_MS, [31:20]=GAP_MS
---   0x08 REG_SEED     (R/W): [15:0]=SEED (khoi tao 0xACE1)
---   0x0C REG_SW_INPUT (W/R): Ghi [1:0]=mau nhap tu phan mem; Doc [1:0]=last_in, [3:2]=expected
---   0x10 REG_STATUS   (R)  : [3:0]=STATE, [4]=BUSY, [5]=SHOWING, [6]=WAIT_INPUT,
---                            [7]=WIN, [8]=FAIL, [9]=IRQ_PEND, [10]=ACT_VALID,
---                            [13:12]=ACT_COLOR, [19:16]=BTN_DEB
---   0x14 REG_PROGRESS (R)  : [5:0]=ROUND, [13:8]=STEP_IDX, [21:16]=SCORE
--- =============================================================================
+-- game_ip_v1_0_S00_AXI.vhd: AXI4-Lite Slave wrapper for game_core
+-- Reg map: 0x00 CTRL | 0x04 CONFIG | 0x08 SEED | 0x0C SW_INPUT | 0x10 STATUS | 0x14 PROGRESS
 
 library ieee;
 use ieee.std_logic_1164.all;
@@ -29,13 +18,11 @@ entity game_ip_v1_0_S00_AXI is
         C_S_AXI_ADDR_WIDTH : integer  := 5
     );
     port (
-        -- Cong ngoai vi cua game_ip tren kit Arty A7-35T
         btn_i         : in  std_logic_vector(3 downto 0);
         led_o         : out std_logic_vector(3 downto 0);
         rgb_o         : out std_logic_vector(11 downto 0);
         irq_o         : out std_logic;
 
-        -- Giao dien chuan AXI4-Lite Slave
         S_AXI_ACLK    : in  std_logic;
         S_AXI_ARESETN : in  std_logic;
         S_AXI_AWADDR  : in  std_logic_vector(C_S_AXI_ADDR_WIDTH - 1 downto 0);
@@ -106,7 +93,6 @@ architecture arch_imp of game_ip_v1_0_S00_AXI is
         );
     end component game_core;
 
-    -- Tin hieu noi bo AXI4-Lite
     signal axi_awaddr  : std_logic_vector(C_S_AXI_ADDR_WIDTH - 1 downto 0) := (others => '0');
     signal axi_awready : std_logic := '0';
     signal axi_wready  : std_logic := '0';
@@ -118,19 +104,17 @@ architecture arch_imp of game_ip_v1_0_S00_AXI is
     signal axi_rresp   : std_logic_vector(1 downto 0) := (others => '0');
     signal axi_rvalid  : std_logic := '0';
 
-    constant ADDR_LSB          : integer := (C_S_AXI_DATA_WIDTH / 32) + 1; -- = 2
-    constant OPT_MEM_ADDR_BITS : integer := 2;                             -- 3 bit dia chi thanh ghi (0..7)
+    constant ADDR_LSB          : integer := (C_S_AXI_DATA_WIDTH / 32) + 1;
+    constant OPT_MEM_ADDR_BITS : integer := 2;
 
     signal slv_reg_rden : std_logic;
     signal slv_reg_wren : std_logic;
     signal reg_data_out : std_logic_vector(C_S_AXI_DATA_WIDTH - 1 downto 0);
     signal aw_en        : std_logic := '1';
 
-    -- Thanh ghi cau hinh luu tru
     signal slv_reg_config    : std_logic_vector(31 downto 0) := (others => '0');
     signal slv_reg_seed      : std_logic_vector(31 downto 0) := x"0000ACE1";
 
-    -- Xung dieu khien tu xoa 1 chu ky
     signal ctrl_start_pulse  : std_logic := '0';
     signal ctrl_rst_pulse    : std_logic := '0';
     signal ctrl_seed_pulse   : std_logic := '0';
@@ -138,7 +122,6 @@ architecture arch_imp of game_ip_v1_0_S00_AXI is
     signal sw_in_valid_pulse : std_logic := '0';
     signal sw_in_color_reg   : std_logic_vector(1 downto 0) := "00";
 
-    -- Tin hieu ket noi voi loi game_core
     signal core_show_ms      : std_logic_vector(15 downto 0);
     signal core_gap_ms       : std_logic_vector(15 downto 0);
     signal core_act_color    : std_logic_vector(1 downto 0);
@@ -172,9 +155,7 @@ begin
     S_AXI_RRESP   <= axi_rresp;
     S_AXI_RVALID  <= axi_rvalid;
 
-    -- =========================================================================
-    -- 1. Kenh Ghi Dia Chi & Du Lieu AXI4-Lite (AW, W, B)
-    -- =========================================================================
+    -- AXI4-Lite Write (AW, W, B)
     process(S_AXI_ACLK)
     begin
         if rising_edge(S_AXI_ACLK) then
@@ -206,7 +187,6 @@ begin
 
     slv_reg_wren <= axi_wready and S_AXI_WVALID and axi_awready and S_AXI_AWVALID;
 
-    -- Ghi thanh ghi & tao xung dieu khien tu xoa 1 chu ky
     process(S_AXI_ACLK)
         variable loc_addr : std_logic_vector(OPT_MEM_ADDR_BITS downto 0);
     begin
@@ -221,7 +201,6 @@ begin
                 sw_in_valid_pulse <= '0';
                 sw_in_color_reg   <= "00";
             else
-                -- Mac dinh cac xung dieu khien tu xoa ve '0' sau 1 chu ky
                 ctrl_start_pulse  <= '0';
                 ctrl_rst_pulse    <= '0';
                 ctrl_seed_pulse   <= '0';
@@ -231,8 +210,7 @@ begin
                 loc_addr := axi_awaddr(ADDR_LSB + OPT_MEM_ADDR_BITS downto ADDR_LSB);
                 if slv_reg_wren = '1' then
                     case loc_addr is
-                        -- 0x00: REG_CTRL
-                        when "000" =>
+                        when "000" => -- REG_CTRL
                             if S_AXI_WSTRB(0) = '1' then
                                 ctrl_start_pulse <= S_AXI_WDATA(0);
                                 ctrl_rst_pulse   <= S_AXI_WDATA(1);
@@ -240,8 +218,7 @@ begin
                                 ctrl_irq_clr     <= S_AXI_WDATA(3);
                             end if;
 
-                        -- 0x04: REG_CONFIG
-                        when "001" =>
+                        when "001" => -- REG_CONFIG
                             for byte_index in 0 to (C_S_AXI_DATA_WIDTH / 8 - 1) loop
                                 if S_AXI_WSTRB(byte_index) = '1' then
                                     slv_reg_config(byte_index * 8 + 7 downto byte_index * 8) <=
@@ -249,8 +226,7 @@ begin
                                 end if;
                             end loop;
 
-                        -- 0x08: REG_SEED
-                        when "010" =>
+                        when "010" => -- REG_SEED
                             for byte_index in 0 to (C_S_AXI_DATA_WIDTH / 8 - 1) loop
                                 if S_AXI_WSTRB(byte_index) = '1' then
                                     slv_reg_seed(byte_index * 8 + 7 downto byte_index * 8) <=
@@ -258,8 +234,7 @@ begin
                                 end if;
                             end loop;
 
-                        -- 0x0C: REG_SW_INPUT (Phan mem gui ma mau nguoi choi chon)
-                        when "011" =>
+                        when "011" => -- REG_SW_INPUT
                             if S_AXI_WSTRB(0) = '1' then
                                 sw_in_color_reg   <= S_AXI_WDATA(1 downto 0);
                                 sw_in_valid_pulse <= '1';
@@ -273,7 +248,6 @@ begin
         end if;
     end process;
 
-    -- Quan ly co chot ngat IRQ_PENDING
     process(S_AXI_ACLK)
     begin
         if rising_edge(S_AXI_ACLK) then
@@ -289,7 +263,6 @@ begin
 
     irq_o <= irq_pending_reg;
 
-    -- Phan hoi kenh B (Write Response)
     process(S_AXI_ACLK)
     begin
         if rising_edge(S_AXI_ACLK) then
@@ -307,9 +280,7 @@ begin
         end if;
     end process;
 
-    -- =========================================================================
-    -- 2. Kenh Doc Dia Chi & Du Lieu AXI4-Lite (AR, R)
-    -- =========================================================================
+    -- AXI4-Lite Read (AR, R)
     process(S_AXI_ACLK)
     begin
         if rising_edge(S_AXI_ACLK) then
@@ -336,27 +307,26 @@ begin
         end if;
     end process;
 
-    -- Dong goi tu du lieu STATUS (0x10) va PROGRESS (0x14)
     status_word <= x"000"
-                   & core_btn_deb          -- [19:16]: 4 nut BTN3..BTN0 da chong doi
+                   & core_btn_deb
                    & "00"
-                   & core_act_color        -- [13:12]: Ma mau dang hien thi
+                   & core_act_color
                    & '0'
-                   & core_act_valid        -- [10]   : Dang bat sang mau o pha SHOW_ON
-                   & irq_pending_reg       -- [9]    : Co su kien qua vong / thang / thua
-                   & core_fail             -- [8]    : Thua cuoc
-                   & core_win              -- [7]    : Thang cuoc
-                   & core_wait_input       -- [6]    : Dang cho nguoi choi nhap
-                   & core_showing          -- [5]    : Dang phat chuoi mau
-                   & core_busy             -- [4]    : Dang trong van choi
-                   & core_state;           -- [3:0]  : Ma trang thai FSM (0..8)
+                   & core_act_valid
+                   & irq_pending_reg
+                   & core_fail
+                   & core_win
+                   & core_wait_input
+                   & core_showing
+                   & core_busy
+                   & core_state;
 
     progress_word <= "0000000000"
-                     & core_score          -- [21:16]: Diem (so vong da vuot qua)
+                     & core_score
                      & "00"
-                     & core_step_idx       -- [13:8] : Buoc hien tai trong vong
+                     & core_step_idx
                      & "00"
-                     & core_round;         -- [5:0]  : Vong hien tai
+                     & core_round;
 
     slv_reg_rden <= axi_arready and S_AXI_ARVALID and (not axi_rvalid);
 
@@ -365,12 +335,12 @@ begin
     begin
         loc_addr := axi_araddr(ADDR_LSB + OPT_MEM_ADDR_BITS downto ADDR_LSB);
         case loc_addr is
-            when "000"  => reg_data_out <= (others => '0'); -- REG_CTRL (cac bit xung tu xoa doc ve 0)
-            when "001"  => reg_data_out <= slv_reg_config;  -- REG_CONFIG
-            when "010"  => reg_data_out <= slv_reg_seed;    -- REG_SEED
-            when "011"  => reg_data_out <= x"0000000" & core_exp_color & core_last_color; -- REG_SW_INPUT
-            when "100"  => reg_data_out <= status_word;     -- REG_STATUS (0x10)
-            when "101"  => reg_data_out <= progress_word;   -- REG_PROGRESS (0x14)
+            when "000"  => reg_data_out <= (others => '0');
+            when "001"  => reg_data_out <= slv_reg_config;
+            when "010"  => reg_data_out <= slv_reg_seed;
+            when "011"  => reg_data_out <= x"0000000" & core_exp_color & core_last_color;
+            when "100"  => reg_data_out <= status_word;
+            when "101"  => reg_data_out <= progress_word;
             when others => reg_data_out <= (others => '0');
         end case;
     end process;
@@ -386,9 +356,7 @@ begin
         end if;
     end process;
 
-    -- =========================================================================
-    -- 3. Ket noi loi RTL game_core
-    -- =========================================================================
+    -- Instance game_core
     core_show_ms <= "0000" & slv_reg_config(19 downto 8);
     core_gap_ms  <= "0000" & slv_reg_config(31 downto 20);
 

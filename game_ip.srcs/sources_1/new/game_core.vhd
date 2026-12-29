@@ -1,15 +1,4 @@
--- =============================================================================
--- File   : game_core.vhd
--- De 72  : game_ip - Tro choi Simon (sinh chuoi mau, kiem tra nguoi choi nhap)
--- Kit    : Digilent Arty A7-35T (xc7a35ticsg324-1L, Clock 100 MHz)
--- Hien thi:
---   + 4 LED RGB (LD0..LD3): Hien thi chuoi mau Simon & mau nut nguoi choi bam;
---                           chop DO khi Thua, chay cau vong khi Thang.
---   + 4 LED don (LD4..LD7): CHI sang de bao nguoi choi da CHON DUNG
---                           (sang LED tuong ung khi dung 1 buoc, sang ca 4 LED
---                           khi dung het 1 vong hoac khi Chien thang; TAT HAN
---                           khi may dang phat chuoi mau va khi chon sai).
--- =============================================================================
+-- game_core.vhd: Simon game RTL core (Arty A7-35T, 100 MHz)
 
 library ieee;
 use ieee.std_logic_1164.all;
@@ -17,20 +6,19 @@ use ieee.numeric_std.all;
 
 entity game_core is
     generic (
-        G_CLKS_PER_MS     : positive := 100_000; -- 100 MHz -> 100_000 chu ky = 1 ms
-        G_DEBOUNCE_MS     : positive := 15;      -- Thoi gian chong doi nut nhan (ms)
-        G_MAX_SEQ_LEN     : positive := 16;      -- Do dai chuoi mau toi da phan cung (<= 32)
-        G_DEFAULT_SHOW_MS : positive := 500;     -- Thoi gian sang moi mau mac dinh (ms)
-        G_DEFAULT_GAP_MS  : positive := 200;     -- Thoi gian tat giua 2 mau mac dinh (ms)
-        G_BTN_ACTIVE_LOW  : boolean  := false;   -- Arty A7 BTN0..BTN3 nhan = '1' (false)
-        G_OK_FLASH_MS     : positive := 250;     -- Thoi gian sang LED don bao "chon dung" (ms)
-        G_ROUND_DELAY_MS  : positive := 1500     -- Thoi gian nghi sau khi xong 1 vong, truoc vong ke tiep (ms)
+        G_CLKS_PER_MS     : positive := 100_000;
+        G_DEBOUNCE_MS     : positive := 15;
+        G_MAX_SEQ_LEN     : positive := 16;
+        G_DEFAULT_SHOW_MS : positive := 500;
+        G_DEFAULT_GAP_MS  : positive := 200;
+        G_BTN_ACTIVE_LOW  : boolean  := false;
+        G_OK_FLASH_MS     : positive := 250;
+        G_ROUND_DELAY_MS  : positive := 1500
     );
     port (
         clk              : in  std_logic;
-        rst_n            : in  std_logic; -- Reset bat dong bo tich cuc muc thap (S_AXI_ARESETN)
+        rst_n            : in  std_logic;
 
-        -- Nhom tin hieu dieu khien & cau hinh tu thanh ghi AXI4-Lite
         start_i          : in  std_logic;
         soft_rst_i       : in  std_logic;
         seed_load_i      : in  std_logic;
@@ -39,18 +27,15 @@ entity game_core is
         show_ms_i        : in  std_logic_vector(15 downto 0);
         gap_ms_i         : in  std_logic_vector(15 downto 0);
 
-        -- Nhom dau vao nguoi choi (4 nut cung BTN0..BTN3 + ghi tu phan mem C)
         btn_i            : in  std_logic_vector(3 downto 0);
         sw_input_valid_i : in  std_logic;
         sw_input_color_i : in  std_logic_vector(1 downto 0);
 
-        -- Nhom dau ra hien thi phan cung tren kit Arty A7-35T
-        led_o            : out std_logic_vector(3 downto 0);  -- 4 LED don LD4..LD7 (bao CHON DUNG)
-        rgb_o            : out std_logic_vector(11 downto 0); -- 4 LED RGB LD0..LD3 (hien thi mau choi)
+        led_o            : out std_logic_vector(3 downto 0);  -- LD4..LD7: bao chon dung
+        rgb_o            : out std_logic_vector(11 downto 0); -- LD0..LD3: mau Simon
         active_color_o   : out std_logic_vector(1 downto 0);
         active_valid_o   : out std_logic;
 
-        -- Nhom dau ra trang thai & diem so (doc ve thanh ghi AXI4-Lite)
         btn_deb_o        : out std_logic_vector(3 downto 0);
         state_o          : out std_logic_vector(3 downto 0);
         busy_o           : out std_logic;
@@ -70,15 +55,15 @@ end entity game_core;
 architecture rtl of game_core is
 
     type t_state is (
-        S_IDLE,       -- 0: Cho bat dau
-        S_GEN,        -- 1: Sinh them 1 mau moi vao cuoi chuoi
-        S_PRE_SHOW,   -- 2: Nghi ngan truoc khi phat chuoi vong moi
-        S_SHOW_ON,    -- 3: Bat sang LED RGB mau thu step_idx
-        S_SHOW_GAP,   -- 4: Tat LED RGB ngan cach giua 2 mau lien tiep
-        S_WAIT_INPUT, -- 5: Cho nguoi choi nhap mau
-        S_CHECK,      -- 6: Doi chieu mau vua nhap voi chuoi muc tieu
-        S_WIN,        -- 7: Thang cuoc
-        S_FAIL        -- 8: Thua cuoc
+        S_IDLE,
+        S_GEN,
+        S_PRE_SHOW,
+        S_SHOW_ON,
+        S_SHOW_GAP,
+        S_WAIT_INPUT,
+        S_CHECK,
+        S_WIN,
+        S_FAIL
     );
 
     type t_seq_mem    is array (0 to G_MAX_SEQ_LEN - 1) of std_logic_vector(1 downto 0);
@@ -106,9 +91,7 @@ architecture rtl of game_core is
         end case;
     end function f_color_to_mask;
 
-    -- Anh xa 4 vi tri LED sang 4 mau Simon chuan tren LD0..LD3 cua Arty A7
-    --   LD0 (BTN0): DO ("100") | LD1 (BTN1): XANH LA ("010")
-    --   LD2 (BTN2): XANH DUONG ("001") | LD3 (BTN3): VANG ("110")
+    -- LD0: Do (100), LD1: Xanh la (010), LD2: Xanh duong (001), LD3: Vang (110)
     function f_mask_to_rgb(mask4 : std_logic_vector(3 downto 0); pwm_on : std_logic)
         return std_logic_vector is
         variable v_rgb : std_logic_vector(11 downto 0) := (others => '0');
@@ -128,7 +111,7 @@ architecture rtl of game_core is
     signal eff_max_round      : unsigned(5 downto 0);
     signal eff_show_ms        : unsigned(15 downto 0);
     signal eff_gap_ms         : unsigned(15 downto 0);
-    signal eff_pre_ms         : unsigned(15 downto 0); -- Thoi gian nghi truoc khi phat chuoi
+    signal eff_pre_ms         : unsigned(15 downto 0);
 
     signal start_d            : std_logic := '0';
     signal seed_load_d        : std_logic := '0';
@@ -173,15 +156,12 @@ architecture rtl of game_core is
     signal cur_seq_color      : std_logic_vector(1 downto 0);
     signal led_mask           : std_logic_vector(3 downto 0);
 
-    -- Tin hieu dieu khien LED don (LD4..LD7) bao "da chon dung"
     signal ok_mask            : std_logic_vector(3 downto 0) := (others => '0');
     signal ok_timer           : unsigned(15 downto 0) := (others => '0');
 
 begin
 
-    -- =========================================================================
-    -- Khoi 1: Chuan hoa cau hinh, Bat canh dieu khien, Chia xung 1 ms & PWM RGB
-    -- =========================================================================
+    -- Khoi 1: Cau hinh, tick 1 ms & PWM RGB
     eff_max_round <= to_unsigned(G_MAX_SEQ_LEN, 6)
                      when (unsigned(max_round_i) = 0 or unsigned(max_round_i) > to_unsigned(G_MAX_SEQ_LEN, 6))
                      else unsigned(max_round_i);
@@ -194,8 +174,6 @@ begin
                      when (unsigned(gap_ms_i) = 0)
                      else unsigned(gap_ms_i);
 
-    -- Vong 1: nghi ngan (gap). Tu vong 2 tro di: nghi G_ROUND_DELAY_MS (~1.5 s)
-    -- de nguoi choi kip nhin LED don bao "qua vong" truoc khi may phat chuoi moi.
     eff_pre_ms    <= eff_gap_ms when round_reg <= 1
                      else to_unsigned(G_ROUND_DELAY_MS, 16);
 
@@ -233,9 +211,7 @@ begin
 
     rgb_pwm_en <= '1' when (G_CLKS_PER_MS <= 100 or pwm_cnt(11 downto 9) = "000") else '0';
 
-    -- =========================================================================
-    -- Khoi 2: Dong bo hoa, Chong doi (Debounce) & Giai ma 4 nut nhan
-    -- =========================================================================
+    -- Khoi 2: Dong bo & chong doi 4 nut nhan
     btn_norm <= (not btn_i) when G_BTN_ACTIVE_LOW else btn_i;
 
     p_button_debounce : process(clk, rst_n)
@@ -288,9 +264,7 @@ begin
     player_in_err   <= hw_btn_multi when hw_btn_any = '1' else '0';
     player_in_color <= hw_btn_color when hw_btn_any = '1' else sw_input_color_i;
 
-    -- =========================================================================
-    -- Khoi 3: Bo sinh so gia ngau nhien LFSR 16-bit (dich 2 buoc moi vong)
-    -- =========================================================================
+    -- Khoi 3: Galois LFSR 16-bit
     rand_color <= lfsr_reg(1 downto 0);
 
     p_lfsr : process(clk, rst_n)
@@ -310,9 +284,7 @@ begin
         end if;
     end process p_lfsr;
 
-    -- =========================================================================
-    -- Khoi 4: Bo nho chuoi mau & May trang thai chinh (Simon Game FSM)
-    -- =========================================================================
+    -- Khoi 4: May trang thai Simon (FSM)
     safe_step_idx <= to_integer(step_idx_reg)
                      when to_integer(step_idx_reg) < G_MAX_SEQ_LEN
                      else 0;
@@ -452,12 +424,7 @@ begin
         end if;
     end process p_fsm;
 
-    -- =========================================================================
-    -- Khoi 4b: Dieu khien LED don xanh (LD4..LD7) CHI bao khi CHON DUNG
-    --   - Dung 1 buoc giua vong : sang LED don tuong ung nut vua chon dung (250 ms)
-    --   - Dung buoc cuoi qua vong: sang ca 4 LED don ("1111") bao hoan thanh vong
-    --   - Phat chuoi (SHOW_ON/GAP) hoac Chon sai (FAIL): xoa ve "0000" ngay lap tuc
-    -- =========================================================================
+    -- Khoi 4b: LED don bao chon dung / qua vong
     p_ok_flash : process(clk, rst_n)
     begin
         if rst_n = '0' then
@@ -473,12 +440,10 @@ begin
                 if step_idx_reg + 1 < round_reg then
                     ok_mask <= f_color_to_mask(last_in_color_reg);
                 else
-                    ok_mask <= "1111"; -- Qua vong: sang ca 4 LED don xanh
+                    ok_mask <= "1111";
                 end if;
                 ok_timer <= (others => '0');
             elsif ok_mask /= "0000" and ok_mask /= "1111" and tick_1ms = '1' then
-                -- ok_mask = "1111" (qua vong) duoc giu sang suot thoi gian nghi 1.5 s,
-                -- chi tat khi sang pha phat chuoi (S_SHOW_ON).
                 if ok_timer >= to_unsigned(G_OK_FLASH_MS - 1, 16) then
                     ok_mask  <= (others => '0');
                     ok_timer <= (others => '0');
@@ -489,12 +454,7 @@ begin
         end if;
     end process p_ok_flash;
 
-    -- =========================================================================
-    -- Khoi 5: Giai ma hien thi tach biet RGB va LED don
-    --   + LED RGB (LD0..LD3): phat chuoi mau, phan hoi nut bam, chop DO khi Thua,
-    --                         chay cau vong khi Thang.
-    --   + LED don (LD4..LD7): CHI sang khi chon DUNG (ok_mask) hoac khi Thang ("1111").
-    -- =========================================================================
+    -- Khoi 5: Dieu khien hien thi LED RGB va LED don
     p_led_mux : process(state, cur_seq_color, btn_stable, ms_timer, rgb_pwm_en, ok_mask)
     begin
         led_mask <= "0000";
@@ -502,20 +462,16 @@ begin
 
         case state is
             when S_SHOW_ON =>
-                -- Luc may phat chuoi mau: CHI co LED RGB sang, LED don tat 100%
                 rgb_o    <= f_mask_to_rgb(f_color_to_mask(cur_seq_color), rgb_pwm_en);
 
             when S_WAIT_INPUT =>
-                -- Luc nguoi choi bam: RGB sang mau nut dang giu; LED don chi sang neu buoc truoc vua chon DUNG
                 rgb_o    <= f_mask_to_rgb(btn_stable, rgb_pwm_en);
                 led_mask <= ok_mask;
 
             when S_CHECK | S_GEN | S_PRE_SHOW =>
-                -- Giu sang LED don bao chon dung / qua vong truoc khi phat vong ke tiep
                 led_mask <= ok_mask;
 
             when S_WIN =>
-                -- Thang cuoc: 4 LED don xanh sang het ("1111"), RGB chay cau vong
                 led_mask <= "1111";
                 case ms_timer(8 downto 7) is
                     when "00"   => rgb_o <= f_mask_to_rgb("0001", rgb_pwm_en);
@@ -525,7 +481,6 @@ begin
                 end case;
 
             when S_FAIL =>
-                -- Chon sai (Thua): LED don TAT HAN ("0000"), chi co 4 LED RGB chop DO
                 led_mask <= "0000";
                 if ms_timer(8) = '1' and rgb_pwm_en = '1' then
                     rgb_o <= "100100100100";
