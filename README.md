@@ -3,7 +3,6 @@
 ## 1. Báo cáo, Video Demo & Ảnh sản phẩm
 
 - **Báo cáo môn học (PDF):** [Bao_cao_Thiet_ke_IP_Simon.pdf](Bao_cao_Thiet_ke_IP_Simon.pdf)
-- **Video Demo (trên GitHub):** [video_demo_simon.mp4](video_demo_simon.mp4)
 - **Video Demo (Google Drive):** https://drive.google.com/drive/folders/1xWCLSSd59BZacZd2xVFF68CkVVTzuPSD?usp=sharing
 
 ### Ảnh sản phẩm thực tế trên Kit Digilent Arty A7-35T
