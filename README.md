@@ -1,8 +1,10 @@
 # Game IP – Trò Chơi Simon (Digilent Arty A7-35T)
 
-## 1.Video Demo & Ảnh sản phẩm
+## 1. Báo cáo, Video Demo & Ảnh sản phẩm
 
-- **Video Demo chạy thực tế:** https://drive.google.com/drive/folders/1xWCLSSd59BZacZd2xVFF68CkVVTzuPSD?usp=sharing
+- **Báo cáo môn học (PDF):** [Bao_cao_Thiet_ke_IP_Simon.pdf](Bao_cao_Thiet_ke_IP_Simon.pdf)
+- **Video Demo (trên GitHub):** [video_demo_simon.mp4](video_demo_simon.mp4)
+- **Video Demo (Google Drive):** https://drive.google.com/drive/folders/1xWCLSSd59BZacZd2xVFF68CkVVTzuPSD?usp=sharing
 
 ### Ảnh sản phẩm thực tế trên Kit Digilent Arty A7-35T
 ![Ảnh sản phẩm trò chơi Simon trên Kit Digilent Arty A7-35T](anh_san_pham.jpg)
